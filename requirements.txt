@@ -6,5 +6,5 @@ watchdog
 Pillow
 python-bidi
 PyMuPDF
-Flask>=3.0,<4
+streamlit>=1.40,<2
 

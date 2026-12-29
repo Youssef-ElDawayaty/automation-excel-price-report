@@ -4,6 +4,7 @@ __pycache__/
 .vscode/
 .env
 .env.*
+.streamlit/secrets.toml
 
 /output/
 /Price_Report.pdf

@@ -37,16 +37,16 @@ Choose a `.docx` file from any folder, click **Generate 6-Page PDF + JPG Images*
 To use the browser-based uploader locally:
 
 ```powershell
-python web_app.py
+streamlit run streamlit_app.py
 ```
 
-Open `http://127.0.0.1:5000`, upload a `.docx` file, and download a ZIP containing the combined PDF and six page images. The server only listens on the local computer.
+Upload a `.docx` file and download a ZIP containing the combined PDF and six page images.
 
-## Free online deployment
+## Streamlit Community Cloud deployment
 
-GitHub Pages cannot run the Python report generator. For online use, keep the source in a private GitHub repository and deploy the Python web app as a Render free web service using `render.yaml`. Render can connect to private repositories. The deployed site requires an `APP_PASSWORD`; set it when Render prompts during Blueprint setup. Users enter that password in the browser's login prompt.
+GitHub Pages cannot run the Python report generator. To deploy this app, push the project to GitHub, then create a new app in [Streamlit Community Cloud](https://share.streamlit.io/) using `streamlit_app.py` as the entry point. Keep the templates in `input/templates/` and fonts in `assets/fonts/`; they are required at runtime. The `.gitignore` excludes Word documents and generated reports.
 
-Free Render services can sleep after inactivity and take about a minute to wake. Uploaded Word files and generated reports are processed in temporary storage and are not retained by this app. Uploads are sent to Render for processing.
+Uploaded Word files are sent to Streamlit Community Cloud for processing. The app uses temporary storage for generation and holds the downloadable ZIP in the active session; it does not save uploaded documents or reports to the repository.
 
 Generate PDFs once:
 
