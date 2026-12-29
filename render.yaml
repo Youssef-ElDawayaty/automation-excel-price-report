@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: automation-excel-price-report
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: "gunicorn --bind 0.0.0.0:$PORT web_app:app"
+    healthCheckPath: /health
+    envVars:
+      - key: REQUIRE_PASSWORD
+        value: "true"
+      - key: APP_PASSWORD
+        sync: false

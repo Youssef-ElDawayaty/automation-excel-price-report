@@ -1,0 +1,88 @@
+# Word-to-PDF Price Automation
+
+This application lets the user choose a Word document and creates one six-page PDF: the dated cover, Currency, Gold, Building Materials, Stock Market, and News pages. It refreshes prices, percentages, direction arrows, and the Arabic date. It also exports a separate updated JPG for each page.
+
+## Folders
+
+```text
+input/
+  templates/  Four JPG backgrounds
+output/       Generated PDF files
+```
+
+The Word document can be anywhere on the computer; it does not need to be copied into the project. The original Word and JPG files are read-only inputs. The application does not edit them.
+
+## Install
+
+From the project directory in PowerShell:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+PDF text overlays use the bundled Zain Bold font for Arabic and Manrope Bold for English and numbers. No system font configuration is required.
+
+## Run
+
+Open the application:
+
+```powershell
+python main.py
+```
+
+Choose a `.docx` file from any folder, click **Generate 6-Page PDF + JPG Images**, and choose where to save the PDF. The date is set to the computer's current date at export. The six updated JPGs are saved in a sibling folder named `<PDF name>_images`. The news page uses the first three numbered news items from the Word document because the supplied template has three story areas.
+
+To use the browser-based uploader locally:
+
+```powershell
+python web_app.py
+```
+
+Open `http://127.0.0.1:5000`, upload a `.docx` file, and download a ZIP containing the combined PDF and six page images. The server only listens on the local computer.
+
+## Free online deployment
+
+GitHub Pages cannot run the Python report generator. For online use, keep the source in a private GitHub repository and deploy the Python web app as a Render free web service using `render.yaml`. Render can connect to private repositories. The deployed site requires an `APP_PASSWORD`; set it when Render prompts during Blueprint setup. Users enter that password in the browser's login prompt.
+
+Free Render services can sleep after inactivity and take about a minute to wake. Uploaded Word files and generated reports are processed in temporary storage and are not retained by this app. Uploads are sent to Render for processing.
+
+Generate PDFs once:
+
+```powershell
+python main.py --once
+```
+
+Run background automation (watches the configured Word document and checks it at the scheduled times):
+
+```powershell
+python main.py --watch
+```
+
+Continuous mode generates four separate PDFs on startup, watches the configured Word document for changes, and also runs at configured daily times. Press Ctrl+C to stop.
+
+The outputs are `Gold.pdf`, `Currency.pdf`, `Building_Materials.pdf`, and `Stock_Market.pdf` under `output/`.
+
+For background automation, set `PRICE_WORD_FILE` to the document to watch. This can point to a Word file in any folder:
+
+```powershell
+$env:PRICE_WORD_FILE = "D:\path\to\your-file.docx"
+python main.py --watch
+Remove-Item Env:PRICE_WORD_FILE
+```
+
+Without `PRICE_WORD_FILE`, background automation uses the most recently modified `.docx` in `input/word`.
+
+## Configuration
+
+Edit `config.py` to change the schedule (`SCHEDULE_TIMES`), paths, PDF page width, font, or per-field pixel coordinates, font sizes, and colors. Coordinates are measured from the top-left of each 1080×1350 template. The same file maps row labels to template positions, so table order does not determine the mapping.
+
+The reader validates the expected table headers, labels, prices, and signed change directions. If the Word file is incomplete or changes during generation, it reports an error instead of publishing PDFs from that read. Watch events are debounced and concurrent requests are serialized.
+
+## Tests
+
+```powershell
+python -m unittest -v
+```
+

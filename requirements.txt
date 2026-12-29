@@ -1,0 +1,10 @@
+python-docx
+pandas
+reportlab[shaping]>=5.2.0
+schedule
+watchdog
+Pillow
+python-bidi
+PyMuPDF
+Flask>=3.0,<4
+
