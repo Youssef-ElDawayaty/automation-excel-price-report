@@ -40,7 +40,7 @@ To use the browser-based uploader locally:
 streamlit run streamlit_app.py
 ```
 
-Upload a `.docx` file and download a ZIP containing the combined PDF and six page images.
+Upload a `.docx` file, enter the ZIP download name (with or without the `.zip` extension), and download an archive containing the combined PDF and six page images.
 
 ## Streamlit Community Cloud deployment
 

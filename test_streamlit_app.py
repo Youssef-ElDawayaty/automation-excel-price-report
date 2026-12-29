@@ -5,10 +5,20 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from pdf_generator import image_output_directory
-from streamlit_app import _build_report_archive
+from streamlit_app import _build_report_archive, _download_file_name
 
 
 class StreamlitReportTests(TestCase):
+    def test_download_file_name_adds_zip_extension(self) -> None:
+        self.assertEqual(_download_file_name("  Daily Prices  "), "Daily Prices.zip")
+        self.assertEqual(_download_file_name("Daily Prices.ZIP"), "Daily Prices.zip")
+
+    def test_download_file_name_rejects_invalid_names(self) -> None:
+        for name in ("", "   ", "../report", "report/name"):
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(ValueError, "valid ZIP file name"):
+                    _download_file_name(name)
+
     def test_generated_archive_contains_pdf_and_six_page_images(self) -> None:
         def create_report(_source: Path, destination: Path) -> Path:
             destination.write_bytes(b"PDF report")

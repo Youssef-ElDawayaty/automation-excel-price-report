@@ -14,6 +14,17 @@ MAX_UPLOAD_SIZE = 50 * 1024 * 1024
 PAGE_IMAGE_COUNT = 6
 
 
+def _download_file_name(name: str) -> str:
+    name = name.strip()
+    if name.lower().endswith(".zip"):
+        name = name[:-4]
+    if not name or name in {".", ".."} or any(
+        ord(character) < 32 or character in '<>:"/\\|?*' for character in name
+    ):
+        raise ValueError("Enter a valid ZIP file name without path separators.")
+    return f"{name}.zip"
+
+
 def _build_report_archive(word_document: bytes) -> bytes:
     with TemporaryDirectory(prefix="price-report-") as temporary_directory:
         working_directory = Path(temporary_directory)
@@ -41,6 +52,7 @@ def main() -> None:
     st.set_page_config(page_title="Price Report Exporter", page_icon="📊")
     st.title("Price Report Exporter")
     st.write("Upload a Word document to generate the report PDF and six page images.")
+    zip_name = st.text_input("ZIP file name", value="Price_Report")
 
     uploaded_file = st.file_uploader(
         "Word document (.docx)",
@@ -79,12 +91,17 @@ def main() -> None:
     if st.session_state.get("archive_upload_digest") == upload_digest:
         archive = st.session_state.get("report_archive")
         if archive is not None:
-            st.download_button(
-                "Download PDF and six images",
-                data=archive,
-                file_name="Price_Report.zip",
-                mime="application/zip",
-            )
+            try:
+                download_name = _download_file_name(zip_name)
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.download_button(
+                    "Download PDF and six images",
+                    data=archive,
+                    file_name=download_name,
+                    mime="application/zip",
+                )
 
 
 if __name__ == "__main__":
