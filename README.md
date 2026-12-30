@@ -34,6 +34,8 @@ python main.py
 
 Choose a `.docx` file from any folder, click **Generate 6-Page PDF + JPG Images**, and choose where to save the PDF. The date is set to the computer's current date at export. The six updated JPGs are saved in a sibling folder named `<PDF name>_images`. The news page uses the first three numbered news items from the Word document because the supplied template has three story areas.
 
+If a news item is an HTTPS Arab Finance article URL, the generator uses its Open Graph title and image in that item's template area. Other headlines are rendered as entered. Article links require an internet connection when generating the report.
+
 To use the browser-based uploader locally:
 
 ```powershell

@@ -32,6 +32,7 @@ from pdf_generator import (
     generate_combined_pdf,
     image_output_directory,
 )
+from news_articles import NewsArticle
 from word_reader import read_word_news, read_word_tables
 
 
@@ -277,6 +278,41 @@ class ProcessTablesTests(unittest.TestCase):
                     ImageChops.difference(original_date_area, exported_date_area).getbbox(),
                     f"Date was not updated in {image_name}",
                 )
+
+    def test_news_links_use_article_title_and_image_in_matching_slot(self) -> None:
+        from unittest.mock import patch
+
+        image_buffer = BytesIO()
+        Image.new("RGB", (120, 70), "#D71920").save(image_buffer, format="PNG")
+        image_data = image_buffer.getvalue()
+        article_url = "https://www.arabfinance.com/ar/news/newdetails/example"
+
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            destination = Path(temporary_dir) / "Combined.pdf"
+            headlines = [
+                ("1-", "خبر أول"),
+                ("2-", "خبر ثان"),
+                ("3-", article_url),
+            ]
+            with patch(
+                "pdf_generator.fetch_article",
+                return_value=NewsArticle(
+                    "فيتش: إيرادات السياحة المصرية إلى 21.2 مليار دولار بحلول 2030",
+                    image_data,
+                ),
+            ) as fetch_article_mock:
+                generate_combined_pdf(
+                    process_tables(_complete_tables()),
+                    destination,
+                    headlines,
+                    report_date=date(2026, 12, 28),
+                )
+
+            fetch_article_mock.assert_called_once_with(article_url)
+            with pymupdf.open(destination) as document:
+                news_page = document[5]
+                self.assertIn("2030", news_page.get_text())
+                self.assertEqual(len(news_page.get_images(full=True)), 2)
 
 
 if __name__ == "__main__":

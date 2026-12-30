@@ -1,10 +1,12 @@
 import os
 import tempfile
 from datetime import date
+from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pymupdf
-from PIL import Image
+from PIL import Image, ImageDraw, ImageOps
 from reportlab.lib.colors import HexColor
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
@@ -18,6 +20,7 @@ from config import (
     MANROPE_BOLD_FONT,
     NEWS_COUNT,
     NEWS_HEADLINE_BOXES,
+    NEWS_IMAGE_BOXES,
     NEWS_TEMPLATE,
     PDF_WIDTH_INCHES,
     REPORTS,
@@ -27,6 +30,7 @@ from config import (
 from arabic_shaping import visual_text_runs
 from data_processing import ProcessedRow
 from date_rendering import render_dated_template
+from news_articles import NewsArticle, fetch_article
 
 MANROPE_FONT_NAME = "NewsManrope"
 ZAIN_FONT_NAME = "NewsZain"
@@ -289,6 +293,7 @@ def _draw_mixed_news_line(
 def _draw_news_page(
     pdf: canvas.Canvas,
     headlines: list[tuple[str, str]],
+    article_images: dict[int, bytes],
     template: Path,
     scale: float,
     page_height: float,
@@ -298,6 +303,9 @@ def _draw_news_page(
 
     page_width = PDF_WIDTH_INCHES * inch
     pdf.drawImage(ImageReader(str(template)), 0, 0, width=page_width, height=page_height)
+    for index, image_data in article_images.items():
+        _draw_news_image(pdf, image_data, NEWS_IMAGE_BOXES[index], scale, page_height)
+
     for (_, headline), specification in zip(headlines[:NEWS_COUNT], NEWS_HEADLINE_BOXES):
         x, top, width, height = specification["box"]
         pdf.setFillColor(HexColor("#FDFDFD"))
@@ -336,12 +344,65 @@ def _draw_news_page(
             )
 
 
+def _draw_news_image(
+    pdf: canvas.Canvas,
+    image_data: bytes,
+    box: tuple[int, int, int, int],
+    scale: float,
+    page_height: float,
+) -> None:
+    x, y, width, height = _point_box(box, scale, page_height)
+    pixel_size = (box[2], box[3])
+    width_px, height_px = pixel_size
+    with Image.open(BytesIO(image_data)) as source:
+        image = ImageOps.fit(source.convert("RGB"), pixel_size)
+
+    mask = Image.new("L", pixel_size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, width_px - 1, height_px - 1),
+        radius=20,
+        fill=255,
+    )
+    image.putalpha(mask)
+    pdf.drawImage(
+        ImageReader(image),
+        x,
+        y,
+        width=width,
+        height=height,
+        mask="auto",
+    )
+
+
+def _resolve_news_articles(
+    headlines: list[tuple[str, str]],
+) -> tuple[list[tuple[str, str]], dict[int, bytes]]:
+    resolved_headlines = list(headlines)
+    article_images: dict[int, bytes] = {}
+    article_cache: dict[str, NewsArticle] = {}
+    for index, (number, headline) in enumerate(headlines[:NEWS_COUNT]):
+        parsed = urlsplit(headline.strip())
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+            continue
+        article_url = headline.strip()
+        if article_url not in article_cache:
+            article_cache[article_url] = fetch_article(article_url)
+        article = article_cache[article_url]
+        resolved_headlines[index] = (number, article.title)
+        article_images[index] = article.image
+    return resolved_headlines, article_images
+
+
 def generate_combined_pdf(
     report_rows: dict[str, dict[str, ProcessedRow]],
     destination: Path,
     news_headlines: list[str],
     report_date: date | None = None,
 ) -> Path:
+    if len(news_headlines) < NEWS_COUNT:
+        raise ValueError(f"News page requires {NEWS_COUNT} headlines; found {len(news_headlines)}")
+
+    news_headlines, article_images = _resolve_news_articles(news_headlines)
     destination.parent.mkdir(parents=True, exist_ok=True)
     report_date = report_date or date.today()
     report_keys = ["currency", "gold", "building_materials", "stock_market"]
@@ -389,6 +450,7 @@ def generate_combined_pdf(
                 _draw_news_page(
                     pdf,
                     news_headlines,
+                    article_images,
                     template,
                     scale,
                     page_height,

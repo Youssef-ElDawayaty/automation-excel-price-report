@@ -17,6 +17,11 @@ NEWS_HEADLINE_BOXES = (
     {"box": (455, 690, 530, 185), "text_width": 500, "font_size": 39, "line_height": 45},
     {"box": (455, 955, 530, 190), "text_width": 500, "font_size": 38, "line_height": 44},
 )
+NEWS_IMAGE_BOXES = (
+    (72, 402, 352, 224),
+    (72, 669, 352, 224),
+    (72, 935, 352, 224),
+)
 NEWS_COUNT = 3
 WORD_DIR = ROOT_DIR / "input" / "word"
 
